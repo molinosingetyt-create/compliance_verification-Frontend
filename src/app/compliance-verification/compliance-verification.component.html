@@ -31,6 +31,19 @@
                 </span>
               }
             </button>
+            <button
+              type="button"
+              class="btn btn-outline-success"
+              [disabled]="exportingExcel()"
+              (click)="exportExcel()"
+            >
+              @if (exportingExcel()) {
+                <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+              } @else {
+                <i class="bi bi-file-earmark-excel me-2" aria-hidden="true"></i>
+              }
+              Reporte general (Excel)
+            </button>
             @if (auth.canCreateSampling()) {
               <button type="button" class="btn btn-success sampling-btn" (click)="startSampling()">
                 <i class="bi bi-plus-lg me-2" aria-hidden="true"></i>

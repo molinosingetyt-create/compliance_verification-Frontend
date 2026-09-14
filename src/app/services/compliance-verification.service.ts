@@ -38,6 +38,20 @@ export class ComplianceVerificationService {
     return this.http.get<ComplianceVerificationRow[]>(`${this.apiUrl}/list-all`, { params });
   }
 
+  exportComplianceVerificationsExcel(
+    dateFrom?: string | null,
+    dateTo?: string | null
+  ): Observable<Blob> {
+    let params = new HttpParams();
+    if (dateFrom) {
+      params = params.set('date_from', dateFrom);
+    }
+    if (dateTo) {
+      params = params.set('date_to', dateTo);
+    }
+    return this.http.get(`${this.apiUrl}/export-excel`, { params, responseType: 'blob' });
+  }
+
   deleteComplianceVerification(id: number): Observable<{ detail: string }> {
     return this.http.delete<{ detail: string }>(`${this.apiUrl}/list/${id}`);
   }

@@ -433,6 +433,31 @@ export class ComplianceVerificationComponent implements OnInit {
     });
   }
 
+  readonly exportingExcel = signal(false);
+
+  exportExcel(): void {
+    if (this.exportingExcel()) {
+      return;
+    }
+    this.exportingExcel.set(true);
+    const { dateFrom, dateTo } = this.appliedListFilters();
+    this.complianceService.exportComplianceVerificationsExcel(dateFrom, dateTo).subscribe({
+      next: (blob) => {
+        this.exportingExcel.set(false);
+        const url = window.URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'reporte-controles-peso-neto.xlsx';
+        link.click();
+        window.URL.revokeObjectURL(url);
+      },
+      error: (err) => {
+        this.exportingExcel.set(false);
+        this.handleHttpError(err);
+      },
+    });
+  }
+
   startSampling(): void {
     this.showForm = true;
     this.step = 1;
