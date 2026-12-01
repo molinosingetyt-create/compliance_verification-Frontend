@@ -14,6 +14,11 @@ export interface ComplianceVerificationCreatePayload {
   analyzed: string;
   machine_id: number | null;
   lot_expires: string;
+  /** Fecha de fabricación (YYYY-MM-DD). */
+  manufacture_date: string;
+  packaging_supplier_id: number | null;
+  bag_design_id: number | null;
+  packaging_type_id: number | null;
   /** Pesos de empaques (sin contenido). */
   package_weights?: Array<string | number>;
   package_average?: string;
@@ -36,6 +41,12 @@ export interface ComplianceVerificationRow {
   machine_name: string | null;
   grammage_name: string | null;
   brand_name: string | null;
+  packaging_supplier_id?: number | null;
+  bag_design_id?: number | null;
+  packaging_type_id?: number | null;
+  packaging_supplier_name?: string | null;
+  bag_design_name?: string | null;
+  packaging_type_name?: string | null;
   tolerance: number;
   avg_net_weight: number;
   avg_gross_weight: number;
@@ -45,6 +56,10 @@ export interface ComplianceVerificationRow {
   under_nominal_count: number;
   percentage_under_nominal: number;
   lot_expires?: string | null;
+  manufacture_date?: string | null;
+  reviewed?: boolean;
+  reviewed_at?: string | null;
+  reviewed_by_name?: string | null;
   status: number;
 }
 
@@ -71,11 +86,15 @@ export interface ComplianceVerificationDetail {
   sampled?: string;
   market_destination?: MarketDestination | string | null;
   lot_expires?: string;
+  manufacture_date?: string | null;
   status?: number;
   product?: ComplianceDetailProduct;
   brand?: ComplianceDetailNested;
   grammage?: ComplianceDetailNested;
   machine?: ComplianceDetailNested;
+  packaging_supplier?: ComplianceDetailNested | null;
+  bag_design?: ComplianceDetailNested | null;
+  packaging_type?: ComplianceDetailNested | null;
   item_compliance_verifications: ItemComplianceVerificationRow[];
 }
 
@@ -95,6 +114,30 @@ export interface UpdateItemResponse {
   detail: string;
   metrics: UpdateItemMetrics;
   item?: ItemComplianceVerificationRow;
+}
+
+/** PUT /compliance_verifications/list/{id}: datos de la muestra editables. */
+export interface UpdateVerificationDataPayload {
+  market_destination: MarketDestination;
+  product_id: number;
+  brand_id: number;
+  grammage_id: number;
+  machine_id: number;
+  lot_expires: string;
+  /** YYYY-MM-DD */
+  manufacture_date: string;
+}
+
+export interface UpdateVerificationDataResponse {
+  detail: string;
+  metrics: UpdateItemMetrics;
+}
+
+export interface ReviewVerificationResponse {
+  detail: string;
+  reviewed: boolean;
+  reviewed_at: string | null;
+  reviewed_by_name: string | null;
 }
 
 export interface UpdatePackageWeightsResponse {

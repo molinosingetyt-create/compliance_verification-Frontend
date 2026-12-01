@@ -405,6 +405,43 @@ $brand-beige: #fcefd9;
   word-break: break-word;
 }
 
+.verification-card__sampler-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.35rem 2.5rem;
+}
+
+.verification-card__review {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.25rem 0.6rem;
+  border-left: 2px solid rgba(16, 56, 71, 0.15);
+  font-size: 0.8rem;
+  line-height: 1.35;
+
+  &.is-reviewed {
+    border-left-color: #198754;
+  }
+
+  .form-check-label {
+    cursor: pointer;
+  }
+
+  .form-check-input:checked {
+    background-color: #198754;
+    border-color: #198754;
+  }
+}
+
+.verification-card__review-by,
+.verification-card__review-date {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+}
+
 .verification-card__status {
   display: flex;
   align-items: center;

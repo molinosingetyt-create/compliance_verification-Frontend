@@ -76,14 +76,43 @@
                       <span class="verification-card__meta-v">{{ marketDestinationLabel(v.market_destination) }}</span>
                     </div>
                   }
-                  <div class="verification-card__meta-row">
-                    <span class="verification-card__meta-k">Muestreador</span>
-                    <span class="verification-card__meta-v">{{ v.sampled }}</span>
+                  <div class="verification-card__sampler-line">
+                    <div class="verification-card__meta-row">
+                      <span class="verification-card__meta-k">Muestreador</span>
+                      <span class="verification-card__meta-v">{{ v.sampled }}</span>
+                    </div>
+                    @if (auth.canReviewSampling() || v.reviewed) {
+                      <div class="verification-card__review" [class.is-reviewed]="v.reviewed">
+                        <div class="form-check mb-0">
+                          <input class="form-check-input" type="checkbox" [id]="'reviewed-' + v.id"
+                            [checked]="!!v.reviewed"
+                            [disabled]="!auth.canReviewSampling() || reviewSaving().has(v.id)"
+                            (change)="toggleReviewed(v, $event)" />
+                          <label class="form-check-label verification-card__meta-k" [for]="'reviewed-' + v.id">Revisado</label>
+                        </div>
+                        @if (v.reviewed) {
+                          <div class="verification-card__review-by">
+                            <span class="verification-card__meta-k">Revisado por:</span>
+                            <span class="verification-card__meta-v">{{ v.reviewed_by_name }}</span>
+                          </div>
+                          <div class="verification-card__review-date">
+                            <span class="verification-card__meta-k">Fecha:</span>
+                            <span class="verification-card__meta-v">{{ v.reviewed_at | date:'dd/MM/yyyy h:mm a' }}</span>
+                          </div>
+                        }
+                      </div>
+                    }
                   </div>
                   @if (v.lot_expires) {
                     <div class="verification-card__meta-row">
                       <span class="verification-card__meta-k">Lote</span>
                       <span class="verification-card__meta-v">{{ v.lot_expires }}</span>
+                    </div>
+                  }
+                  @if (v.manufacture_date) {
+                    <div class="verification-card__meta-row">
+                      <span class="verification-card__meta-k">Fabricación</span>
+                      <span class="verification-card__meta-v">{{ v.manufacture_date | date:'dd/MM/yyyy':'UTC' }}</span>
                     </div>
                   }
                 </div>
@@ -101,6 +130,13 @@
                     [attr.aria-label]="'Ver pesos de empaque de verificación ' + v.id">
                     <i class="bi bi-box-seam" aria-hidden="true"></i>
                   </button>
+                  @if (auth.canEditSamplingData()) {
+                    <button type="button" class="btn btn-action-view btn-action-view--compact" (click)="openEditData(v)"
+                      title="Editar datos de la muestra"
+                      [attr.aria-label]="'Editar datos de la verificación ' + v.id">
+                      <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                    </button>
+                  }
                   @if (auth.canDeleteSampling()) {
                     <button type="button" class="btn btn-action-view btn-action-view--compact btn-action-view--danger" (click)="deleteVerification(v)"
                       [attr.aria-label]="'Eliminar verificación ' + v.id">
@@ -272,6 +308,12 @@
                   <input id="lot_expires" formControlName="lot_expires" class="form-control"
                     [class.is-invalid]="verificationForm.get('lot_expires')?.touched && verificationForm.get('lot_expires')?.invalid">
                 </div>
+                <div class="col-md-6">
+                  <label class="form-label" for="manufacture_date">Fecha de fabricación</label>
+                  <input id="manufacture_date" type="date" formControlName="manufacture_date" class="form-control"
+                    [max]="todayIso"
+                    [class.is-invalid]="verificationForm.get('manufacture_date')?.touched && verificationForm.get('manufacture_date')?.invalid">
+                </div>
               </div>
               <div class="form-actions mt-4">
                 <button type="button" class="btn btn-cancel-la-nieve" (click)="cancelSampling()">
@@ -286,6 +328,39 @@
 
           @if (step === 2) {
             <div>
+              <h3 class="section-title mb-3">Datos del empaque</h3>
+              <div class="row g-3 mb-4">
+                <div class="col-md-4">
+                  <label class="form-label" for="packaging_supplier_id">Proveedor de empaque</label>
+                  <select id="packaging_supplier_id" formControlName="packaging_supplier_id" class="form-select"
+                    [class.is-invalid]="verificationForm.get('packaging_supplier_id')?.touched && verificationForm.get('packaging_supplier_id')?.invalid">
+                    <option [ngValue]="null" disabled>Seleccione…</option>
+                    @for (s of packagingSuppliers(); track s.id) {
+                      <option [ngValue]="s.id">{{ s.name }}</option>
+                    }
+                  </select>
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label" for="bag_design_id">Diseño de bolsa</label>
+                  <select id="bag_design_id" formControlName="bag_design_id" class="form-select"
+                    [class.is-invalid]="verificationForm.get('bag_design_id')?.touched && verificationForm.get('bag_design_id')?.invalid">
+                    <option [ngValue]="null" disabled>Seleccione…</option>
+                    @for (d of bagDesigns(); track d.id) {
+                      <option [ngValue]="d.id">{{ d.name }}</option>
+                    }
+                  </select>
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label" for="packaging_type_id">Tipo de empaque</label>
+                  <select id="packaging_type_id" formControlName="packaging_type_id" class="form-select"
+                    [class.is-invalid]="verificationForm.get('packaging_type_id')?.touched && verificationForm.get('packaging_type_id')?.invalid">
+                    <option [ngValue]="null" disabled>Seleccione…</option>
+                    @for (t of packagingTypes(); track t.id) {
+                      <option [ngValue]="t.id">{{ t.name }}</option>
+                    }
+                  </select>
+                </div>
+              </div>
               <h3 class="section-title mb-3">Peso de las bolsas vacías ({{ packageWeightSlots }} muestras)</h3>
               <div class="row g-2 sampling-grid" formArrayName="package_weights">
                 @for (w of packageWeights.controls; track $index) {
@@ -483,6 +558,9 @@
               {{ detail.product?.name }} {{ detail.brand?.name }} {{ detail.grammage?.alias }}</div>
             <div><span class="detail-meta-grid__k">Máquina</span> {{ detail.machine?.name }}</div>
             <div><span class="detail-meta-grid__k">Lote / vence</span> {{ detail.lot_expires }}</div>
+            @if (detail.manufacture_date) {
+              <div><span class="detail-meta-grid__k">Fabricación</span> {{ detail.manufacture_date | date:'dd/MM/yyyy':'UTC' }}</div>
+            }
           </div>
           <div class="detail-table-scroll mt-2">
             <table class="table table-bordered table-sm text-center align-middle mb-0 detail-items-table">
@@ -662,6 +740,100 @@
         </div>
       </div>
     }
+  </div>
+</div>
+
+<div class="modal fade" id="editDataModal" tabindex="-1" aria-hidden="true" aria-labelledby="editDataModalTitle">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg">
+    <div class="modal-content modal-content--compact">
+      <div class="modal-header modal-header--compact py-2 px-3 border-bottom">
+        <h2 id="editDataModalTitle" class="modal-title h6 mb-0 flex-grow-1 pe-2">
+          Editar datos de la muestra
+          @if (editDataTarget(); as t) {
+            <span class="text-muted fw-normal small ms-1">#{{ t.id }} · {{ t.sampled }}</span>
+          }
+        </h2>
+        <button type="button" class="btn-close btn-close-sm" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-body modal-body--compact p-3">
+        <form [formGroup]="editDataForm" (ngSubmit)="saveEditData()" id="editDataFormEl">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label small" for="edit_market_destination">Destino comercial</label>
+              <select id="edit_market_destination" formControlName="market_destination" class="form-select form-select-sm"
+                [class.is-invalid]="editDataForm.get('market_destination')?.touched && editDataForm.get('market_destination')?.invalid">
+                <option [ngValue]="null" disabled>Seleccione…</option>
+                @for (opt of marketDestinationOptions; track opt.value) {
+                  <option [ngValue]="opt.value">{{ opt.label }}</option>
+                }
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small" for="edit_product_id">Producto</label>
+              <select id="edit_product_id" formControlName="product_id" class="form-select form-select-sm"
+                [class.is-invalid]="editDataForm.get('product_id')?.touched && editDataForm.get('product_id')?.invalid">
+                <option [ngValue]="null" disabled>Seleccione…</option>
+                @for (p of products(); track p.id) {
+                  <option [ngValue]="p.id">{{ p.name }}</option>
+                }
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small" for="edit_brand_id">Marca</label>
+              <select id="edit_brand_id" formControlName="brand_id" class="form-select form-select-sm"
+                [class.is-invalid]="editDataForm.get('brand_id')?.touched && editDataForm.get('brand_id')?.invalid">
+                <option [ngValue]="null" disabled>Seleccione…</option>
+                @for (b of brands(); track b.id) {
+                  <option [ngValue]="b.id">{{ b.name }}</option>
+                }
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small" for="edit_grammage_id">Gramaje</label>
+              <select id="edit_grammage_id" formControlName="grammage_id" class="form-select form-select-sm"
+                [class.is-invalid]="editDataForm.get('grammage_id')?.touched && editDataForm.get('grammage_id')?.invalid">
+                <option [ngValue]="null" disabled>Seleccione…</option>
+                @for (g of grammages(); track g.id) {
+                  <option [ngValue]="g.id">{{ g.name }}</option>
+                }
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small" for="edit_machine_id">Máquina</label>
+              <select id="edit_machine_id" formControlName="machine_id" class="form-select form-select-sm"
+                [class.is-invalid]="editDataForm.get('machine_id')?.touched && editDataForm.get('machine_id')?.invalid">
+                <option [ngValue]="null" disabled>Seleccione…</option>
+                @for (m of machines(); track m.id) {
+                  <option [ngValue]="m.id">{{ m.name }}</option>
+                }
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small" for="edit_lot_expires">Lote / vencimiento</label>
+              <input id="edit_lot_expires" formControlName="lot_expires" class="form-control form-control-sm"
+                [class.is-invalid]="editDataForm.get('lot_expires')?.touched && editDataForm.get('lot_expires')?.invalid">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small" for="edit_manufacture_date">Fecha de fabricación</label>
+              <input id="edit_manufacture_date" type="date" formControlName="manufacture_date" class="form-control form-control-sm"
+                [max]="todayIso"
+                [class.is-invalid]="editDataForm.get('manufacture_date')?.touched && editDataForm.get('manufacture_date')?.invalid">
+            </div>
+          </div>
+          <p class="text-muted small mt-3 mb-0">
+            <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
+            Al guardar se recalculan los errores T1/T2 y el resultado CUMPLE / NO CUMPLE con el gramaje seleccionado.
+          </p>
+        </form>
+      </div>
+      <div class="modal-footer modal-footer--compact py-2 px-3 border-top">
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="submit" form="editDataFormEl" class="btn btn-sm btn-primary" [disabled]="savingEditData()">
+          <i class="bi bi-check-lg me-1" aria-hidden="true"></i>
+          Guardar cambios
+        </button>
+      </div>
+    </div>
   </div>
 </div>
 

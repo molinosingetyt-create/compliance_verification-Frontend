@@ -60,6 +60,19 @@ function toDateOnly(d: Date): string {
   return `${y}-${m}-${day}`;
 }
 
+/**
+ * Día (YYYY-MM-DD) con el que se reporta la fila en el dashboard: la fecha de fabricación.
+ * Registros antiguos sin fecha de fabricación usan la fecha de creación del muestreo.
+ */
+export function rowReportDay(row: ComplianceVerificationRow): string | null {
+  const mfg = row.manufacture_date?.trim();
+  if (mfg && /^\d{4}-\d{2}-\d{2}/.test(mfg)) {
+    return mfg.slice(0, 10);
+  }
+  const d = row.created_at ? parseRowDate(row.created_at) : null;
+  return d ? toDateOnly(d) : null;
+}
+
 export function applyDashboardFilters(
   rows: ComplianceVerificationRow[],
   filters: DashboardFilters,
@@ -96,16 +109,12 @@ export function applyDashboardFilters(
     if (filters.status != null && row.status !== filters.status) {
       return false;
     }
-    const rowDate = parseRowDate(row.created_at);
-    if (rowDate && filters.dateFrom) {
-      if (toDateOnly(rowDate) < filters.dateFrom) {
-        return false;
-      }
+    const rowDay = rowReportDay(row);
+    if (rowDay && filters.dateFrom && rowDay < filters.dateFrom) {
+      return false;
     }
-    if (rowDate && filters.dateTo) {
-      if (toDateOnly(rowDate) > filters.dateTo) {
-        return false;
-      }
+    if (rowDay && filters.dateTo && rowDay > filters.dateTo) {
+      return false;
     }
     return true;
   });
@@ -256,11 +265,6 @@ const CHART_LINE_COLORS = [
   '#fd7e14',
 ];
 
-function rowToDayKey(createdAt: string): string | null {
-  const d = parseRowDate(createdAt);
-  return d ? toDateOnly(d) : null;
-}
-
 function formatDayLabel(isoDay: string): string {
   const [y, m, day] = isoDay.split('-').map(Number);
   if (!y || !m || !day) {
@@ -271,7 +275,7 @@ function formatDayLabel(isoDay: string): string {
   return `${dd}/${mm}/${String(y).slice(-2)}`;
 }
 
-/** Serie temporal: desviación estándar promedio por máquina y día (respeta filas ya filtradas). */
+/** Serie temporal: desviación estándar promedio por máquina y día de fabricación (respeta filas ya filtradas). */
 export function buildMachineDeviationChartData(
   rows: ComplianceVerificationRow[],
   maxMachines = 10
@@ -280,7 +284,7 @@ export function buildMachineDeviationChartData(
   const machineMeta = new Map<string, { label: string; count: number }>();
 
   for (const row of rows) {
-    const day = rowToDayKey(row.created_at);
+    const day = rowReportDay(row);
     const machineKey =
       row.machine_id != null ? String(row.machine_id) : (row.machine_name ?? '').trim();
     if (!day || !machineKey) {

@@ -76,7 +76,7 @@
         <div class="card-header bg-white">
           <div class="fw-semibold">
             <i class="bi bi-graph-up me-2 text-brand-azul" aria-hidden="true"></i>
-            Desviación estándar por máquina (por día)
+            Desviación estándar por máquina (por día de fabricación)
           </div>
           <p class="text-muted small mb-0 mt-1">
             Promedio diario del contenido neto según los filtros aplicados. Hasta 10 máquinas con más muestreos.
@@ -151,6 +151,9 @@
                         <th scope="col" class="text-center">T1 prom.</th>
                         <th scope="col" class="text-center">T2 prom.</th>
                         <th scope="col" class="text-end">Qi prom. (g)</th>
+                        @if (activeTab() === 'machines') {
+                          <th scope="col" class="text-end" title="Promedio de la desviación estándar del contenido neto de los muestreos de la máquina">Desv. est. prom. (g)</th>
+                        }
                       </tr>
                     </thead>
                     <tbody>
@@ -170,6 +173,9 @@
                           <td class="text-center">{{ g.avgT1 | decimalMax }}</td>
                           <td class="text-center">{{ g.avgT2 | decimalMax }}</td>
                           <td class="text-end">{{ g.avgNetWeight | decimalMax }}</td>
+                          @if (activeTab() === 'machines') {
+                            <td class="text-end">{{ g.avgStdDev | decimalMax:4 }}</td>
+                          }
                         </tr>
                       }
                     </tbody>
@@ -219,7 +225,8 @@
               <table class="table table-sm table-hover mb-0 align-middle">
                 <thead class="table-light">
                   <tr>
-                    <th scope="col">Fecha</th>
+                    <th scope="col">Fecha muestreo</th>
+                    <th scope="col">Fabricación</th>
                     <th scope="col">Producto</th>
                     <th scope="col">Máquina</th>
                     <th scope="col">Destino</th>
@@ -232,6 +239,7 @@
                   @for (r of recentRows(); track r.id) {
                     <tr>
                       <td class="small text-nowrap">{{ r.created_at | date:'dd/MM/yy HH:mm' }}</td>
+                      <td class="small text-nowrap">{{ r.manufacture_date ? (r.manufacture_date | date:'dd/MM/yy':'UTC') : '—' }}</td>
                       <td class="small">
                         {{ r.product_name }}
                         @if (r.brand_name) {
@@ -273,7 +281,7 @@
         <div class="modal-body p-3">
           <form [formGroup]="filterForm">
             <div class="dashboard-filters__group">
-              <span class="dashboard-filters__group-label">Rango de fechas</span>
+              <span class="dashboard-filters__group-label">Rango de fechas de fabricación</span>
               <div class="row g-3">
                 <div class="col-sm-6">
                   <label class="form-label small" for="dashDateFrom">Desde</label>

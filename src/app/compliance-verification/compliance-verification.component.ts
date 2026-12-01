@@ -17,7 +17,7 @@ import {
 import { ComplianceVerificationService } from '../services/compliance-verification.service';
 import { CatalogService } from '../services/catalog.service';
 import { AuthService } from '../core/auth.service';
-import { showBootstrapModal } from '../core/bootstrap-modal';
+import { hideBootstrapModal, showBootstrapModal } from '../core/bootstrap-modal';
 import { DecimalMaxPipe } from '../core/decimal-max.pipe';
 import type { CatalogEntity, Grammage, PackagingMachine } from '../models/catalog.model';
 import type {
@@ -27,6 +27,7 @@ import type {
   ComplianceVerificationPackageWeights,
   ItemComplianceStatusClass,
   ItemComplianceVerificationRow,
+  UpdateVerificationDataPayload,
 } from '../models/compliance.model';
 
 /** Fila de la tabla de detalle con índice original del muestreo (para columna #). */
@@ -63,6 +64,8 @@ function complianceRankT2(status: number): number {
 
 const PACKAGE_WEIGHT_SLOTS = 10;
 const SAMPLE_ITEM_COUNT = 98;
+/** Campos de empaque del paso 2 (proveedor, diseño de bolsa y tipo de empaque). */
+const PACKAGING_FIELDS = ['packaging_supplier_id', 'bag_design_id', 'packaging_type_id'] as const;
 
 const EMPTY_LIST_FILTERS = {
   dateFrom: '',
@@ -95,6 +98,12 @@ export class ComplianceVerificationComponent implements OnInit {
 
   readonly marketDestinationOptions = MARKET_DESTINATION_OPTIONS;
 
+  /** Hoy en formato YYYY-MM-DD (hora local) para limitar la fecha de fabricación. */
+  readonly todayIso = (() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  })();
+
   readonly verificationForm: FormGroup = this.fb.group({
     sampled: ['', Validators.required],
     market_destination: [null as string | null, Validators.required],
@@ -103,6 +112,10 @@ export class ComplianceVerificationComponent implements OnInit {
     grammage_id: [null, Validators.required],
     machine_id: [null, Validators.required],
     lot_expires: ['', Validators.required],
+    manufacture_date: ['', Validators.required],
+    packaging_supplier_id: [null, Validators.required],
+    bag_design_id: [null, Validators.required],
+    packaging_type_id: [null, Validators.required],
     package_weights: this.fb.array(
       Array.from({ length: PACKAGE_WEIGHT_SLOTS }, () =>
         this.fb.control<string | number>('', [Validators.required, Validators.min(0.01)])
@@ -119,6 +132,9 @@ export class ComplianceVerificationComponent implements OnInit {
   readonly brands = signal<CatalogEntity[]>([]);
   readonly grammages = signal<Grammage[]>([]);
   readonly machines = signal<PackagingMachine[]>([]);
+  readonly packagingSuppliers = signal<CatalogEntity[]>([]);
+  readonly bagDesigns = signal<CatalogEntity[]>([]);
+  readonly packagingTypes = signal<CatalogEntity[]>([]);
 
   readonly verifications = signal<ComplianceVerificationRow[]>([]);
   readonly listLoading = signal(true);
@@ -262,6 +278,112 @@ export class ComplianceVerificationComponent implements OnInit {
     this.loadVerifications();
   }
 
+  /** Edición de datos de la muestra (permiso sampling:edit-data). */
+  readonly editDataForm: FormGroup = this.fb.group({
+    market_destination: [null as string | null, Validators.required],
+    product_id: [null as number | null, Validators.required],
+    brand_id: [null as number | null, Validators.required],
+    grammage_id: [null as number | null, Validators.required],
+    machine_id: [null as number | null, Validators.required],
+    lot_expires: ['', Validators.required],
+    manufacture_date: ['', Validators.required],
+  });
+  readonly editDataTarget = signal<ComplianceVerificationRow | null>(null);
+  readonly savingEditData = signal(false);
+
+  openEditData(v: ComplianceVerificationRow): void {
+    if (!this.auth.canEditSamplingData()) {
+      return;
+    }
+    this.editDataTarget.set(v);
+    this.editDataForm.reset({
+      market_destination: v.market_destination ?? null,
+      product_id: v.product_id ?? null,
+      brand_id: v.brand_id ?? null,
+      grammage_id: v.grammage_id ?? null,
+      machine_id: v.machine_id ?? null,
+      lot_expires: v.lot_expires ?? '',
+      manufacture_date: v.manufacture_date ? v.manufacture_date.slice(0, 10) : '',
+    });
+    queueMicrotask(() => showBootstrapModal('editDataModal'));
+  }
+
+  saveEditData(): void {
+    const target = this.editDataTarget();
+    if (!target || this.savingEditData()) {
+      return;
+    }
+    if (this.editDataForm.invalid) {
+      this.editDataForm.markAllAsTouched();
+      return;
+    }
+    const raw = this.editDataForm.getRawValue();
+    const payload: UpdateVerificationDataPayload = {
+      ...raw,
+      lot_expires: String(raw.lot_expires).trim(),
+    };
+    this.savingEditData.set(true);
+    this.complianceService.updateVerificationData(target.id, payload).subscribe({
+      next: (res) => {
+        this.savingEditData.set(false);
+        hideBootstrapModal('editDataModal');
+        this.editDataTarget.set(null);
+        this.openFeedbackModal(res.detail || 'Datos actualizados.', 'success');
+        this.loadVerifications();
+      },
+      error: (err) => {
+        this.savingEditData.set(false);
+        hideBootstrapModal('editDataModal');
+        this.handleHttpError(err);
+      },
+    });
+  }
+
+  /** IDs con petición de revisión en curso (evita doble clic). */
+  readonly reviewSaving = signal<ReadonlySet<number>>(new Set());
+
+  toggleReviewed(v: ComplianceVerificationRow, event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const wanted = input.checked;
+    if (!this.auth.canReviewSampling() || this.reviewSaving().has(v.id)) {
+      input.checked = !!v.reviewed;
+      return;
+    }
+    if (!wanted && !confirm(`¿Quitar la marca de revisado del muestreo #${v.id}?`)) {
+      input.checked = true;
+      return;
+    }
+    this.reviewSaving.update((s) => new Set(s).add(v.id));
+    const done = () =>
+      this.reviewSaving.update((s) => {
+        const next = new Set(s);
+        next.delete(v.id);
+        return next;
+      });
+    this.complianceService.setReviewed(v.id, wanted).subscribe({
+      next: (res) => {
+        done();
+        this.verifications.update((rows) =>
+          rows.map((r) =>
+            r.id === v.id
+              ? {
+                  ...r,
+                  reviewed: res.reviewed,
+                  reviewed_at: res.reviewed_at,
+                  reviewed_by_name: res.reviewed_by_name,
+                }
+              : r
+          )
+        );
+      },
+      error: (err) => {
+        done();
+        input.checked = !!v.reviewed;
+        this.handleHttpError(err);
+      },
+    });
+  }
+
   deleteVerification(v: ComplianceVerificationRow): void {
     if (!this.auth.canDeleteSampling()) {
       return;
@@ -367,11 +489,15 @@ export class ComplianceVerificationComponent implements OnInit {
         'grammage_id',
         'machine_id',
         'lot_expires',
+        'manufacture_date',
       ] as const;
       return this.applySamplerIdentity() && fields.every((f) => this.verificationForm.get(f)?.valid);
     }
     if (this.step === 2) {
-      return this.packageWeights.valid;
+      return (
+        PACKAGING_FIELDS.every((f) => this.verificationForm.get(f)?.valid) &&
+        this.packageWeights.valid
+      );
     }
     return this.items.valid;
   }
@@ -386,9 +512,11 @@ export class ComplianceVerificationComponent implements OnInit {
         'grammage_id',
         'machine_id',
         'lot_expires',
+        'manufacture_date',
       ] as const;
       fields.forEach((f) => this.verificationForm.get(f)?.markAsTouched());
     } else if (this.step === 2) {
+      PACKAGING_FIELDS.forEach((f) => this.verificationForm.get(f)?.markAsTouched());
       this.packageWeights.markAllAsTouched();
     } else {
       this.items.markAllAsTouched();
@@ -413,6 +541,9 @@ export class ComplianceVerificationComponent implements OnInit {
     this.catalogService.getBrands().subscribe((data) => this.brands.set(data));
     this.catalogService.getGrammages().subscribe((data) => this.grammages.set(data));
     this.catalogService.getMachines().subscribe((data) => this.machines.set(data));
+    this.catalogService.getPackagingSuppliers().subscribe((data) => this.packagingSuppliers.set(data));
+    this.catalogService.getBagDesigns().subscribe((data) => this.bagDesigns.set(data));
+    this.catalogService.getPackagingTypes().subscribe((data) => this.packagingTypes.set(data));
   }
 
   loadVerifications(): void {
@@ -469,6 +600,10 @@ export class ComplianceVerificationComponent implements OnInit {
       grammage_id: null,
       machine_id: null,
       lot_expires: '',
+      manufacture_date: '',
+      packaging_supplier_id: null,
+      bag_design_id: null,
+      packaging_type_id: null,
       package_average: '',
     });
     this.initPackageWeightSlots();

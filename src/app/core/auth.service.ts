@@ -66,6 +66,8 @@ export class AuthService {
   readonly canCreateSampling = computed(() => this.hasPermission('sampling:create'));
   readonly canDeleteSampling = computed(() => this.hasPermission('sampling:delete'));
   readonly canEditPackageWeights = computed(() => this.hasPermission('sampling:edit-package'));
+  readonly canEditSamplingData = computed(() => this.hasPermission('sampling:edit-data'));
+  readonly canReviewSampling = computed(() => this.hasPermission('sampling:review'));
   readonly canManageUsers = computed(() => this.hasPermission('users:manage'));
   readonly canManageCatalog = computed(() => this.hasPermission('catalog:manage'));
   readonly canAccessConfiguration = computed(

@@ -62,4 +62,28 @@ export class CatalogService {
       .get<LotSize[] | { data: LotSize[] }>(`${this.base}/v1/lot_sizes/list/all`)
       .pipe(map(unwrapList));
   }
+
+  getPackagingSuppliers(): Observable<CatalogEntity[]> {
+    return this.http
+      .get<CatalogEntity[] | { data: CatalogEntity[] }>(
+        `${this.base}/v1/packaging_catalogs/suppliers/list/all`
+      )
+      .pipe(map(unwrapList));
+  }
+
+  getBagDesigns(): Observable<CatalogEntity[]> {
+    return this.http
+      .get<CatalogEntity[] | { data: CatalogEntity[] }>(
+        `${this.base}/v1/packaging_catalogs/bag_designs/list/all`
+      )
+      .pipe(map(unwrapList));
+  }
+
+  getPackagingTypes(): Observable<CatalogEntity[]> {
+    return this.http
+      .get<CatalogEntity[] | { data: CatalogEntity[] }>(
+        `${this.base}/v1/packaging_catalogs/packaging_types/list/all`
+      )
+      .pipe(map(unwrapList));
+  }
 }

@@ -11,6 +11,9 @@ import type {
   UpdateItemPayload,
   UpdateItemResponse,
   UpdatePackageWeightsResponse,
+  UpdateVerificationDataPayload,
+  UpdateVerificationDataResponse,
+  ReviewVerificationResponse,
 } from '../models/compliance.model';
 
 @Injectable({ providedIn: 'root' })
@@ -70,6 +73,17 @@ export class ComplianceVerificationService {
 
   updateItem(itemId: number, body: UpdateItemPayload): Observable<UpdateItemResponse> {
     return this.http.put<UpdateItemResponse>(`${this.apiUrl}/items/${itemId}`, body);
+  }
+
+  updateVerificationData(
+    id: number,
+    body: UpdateVerificationDataPayload
+  ): Observable<UpdateVerificationDataResponse> {
+    return this.http.put<UpdateVerificationDataResponse>(`${this.apiUrl}/list/${id}`, body);
+  }
+
+  setReviewed(id: number, reviewed: boolean): Observable<ReviewVerificationResponse> {
+    return this.http.put<ReviewVerificationResponse>(`${this.apiUrl}/list/${id}/review`, { reviewed });
   }
 
   updatePackageWeights(

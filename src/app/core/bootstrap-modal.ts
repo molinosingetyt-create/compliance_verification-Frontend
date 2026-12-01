@@ -17,3 +17,15 @@ export function showBootstrapModal(elementId: string): void {
   }
   new ModalCtor(el).show();
 }
+
+/** Cierra un modal Bootstrap abierto (si existe instancia). */
+export function hideBootstrapModal(elementId: string): void {
+  const el = document.getElementById(elementId);
+  if (!el) {
+    return;
+  }
+  const win = window as Window & {
+    bootstrap?: { Modal: { getOrCreateInstance(e: Element): { hide(): void } } };
+  };
+  win.bootstrap?.Modal.getOrCreateInstance(el).hide();
+}
