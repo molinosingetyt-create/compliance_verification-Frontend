@@ -220,11 +220,40 @@
           @if (!listLoading() && verifications().length === 0) {
             <div class="compliance-empty text-center py-5">
               <i class="bi bi-inbox compliance-empty__icon" aria-hidden="true"></i>
-              <p class="mb-0 fw-medium">No hay registros de verificación.</p>
-              <p class="text-muted small mb-0">Inicie un muestreo para crear el primero.</p>
+              @if (activeFilterCount() > 0) {
+                <p class="mb-0 fw-medium">No hay verificaciones con estos filtros.</p>
+                <p class="text-muted small mb-0">Ajuste o limpie los filtros para ver más resultados.</p>
+              } @else {
+                <p class="mb-0 fw-medium">No hay registros de verificación.</p>
+                <p class="text-muted small mb-0">Inicie un muestreo para crear el primero.</p>
+              }
             </div>
           }
         </div>
+        @if (totalRows() > 0) {
+          <nav class="compliance-pager" aria-label="Paginación de verificaciones">
+            <span class="compliance-pager__info small text-muted">Mostrando {{ pageRangeLabel() }}</span>
+            <div class="compliance-pager__controls">
+              <button type="button" class="btn btn-sm btn-outline-secondary"
+                [disabled]="page() <= 1 || listLoading()" (click)="goToPage(1)" aria-label="Primera página">
+                <i class="bi bi-chevron-double-left" aria-hidden="true"></i>
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-secondary"
+                [disabled]="page() <= 1 || listLoading()" (click)="goToPage(page() - 1)">
+                <i class="bi bi-chevron-left me-1" aria-hidden="true"></i>Anterior
+              </button>
+              <span class="compliance-pager__page small">Página {{ page() }} de {{ totalPages() }}</span>
+              <button type="button" class="btn btn-sm btn-outline-secondary"
+                [disabled]="page() >= totalPages() || listLoading()" (click)="goToPage(page() + 1)">
+                Siguiente<i class="bi bi-chevron-right ms-1" aria-hidden="true"></i>
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-secondary"
+                [disabled]="page() >= totalPages() || listLoading()" (click)="goToPage(totalPages())" aria-label="Última página">
+                <i class="bi bi-chevron-double-right" aria-hidden="true"></i>
+              </button>
+            </div>
+          </nav>
+        }
       </div>
     }
 

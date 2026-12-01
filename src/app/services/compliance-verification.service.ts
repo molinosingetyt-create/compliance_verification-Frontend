@@ -14,6 +14,8 @@ import type {
   UpdateVerificationDataPayload,
   UpdateVerificationDataResponse,
   ReviewVerificationResponse,
+  ComplianceVerificationPage,
+  ComplianceVerificationListFilters,
 } from '../models/compliance.model';
 
 @Injectable({ providedIn: 'root' })
@@ -25,6 +27,29 @@ export class ComplianceVerificationService {
     data: ComplianceVerificationCreatePayload
   ): Observable<CreateComplianceVerificationResponse> {
     return this.http.post<CreateComplianceVerificationResponse>(`${this.apiUrl}/create`, data);
+  }
+
+  /** Listado paginado con filtros resueltos en el API. */
+  getComplianceVerificationsPage(
+    page: number,
+    pageSize: number,
+    filters: ComplianceVerificationListFilters = {}
+  ): Observable<ComplianceVerificationPage> {
+    let params = new HttpParams().set('page', page).set('page_size', pageSize);
+    const add = (key: string, value: string | number | null | undefined) => {
+      if (value !== null && value !== undefined && String(value).trim() !== '') {
+        params = params.set(key, String(value).trim());
+      }
+    };
+    add('date_from', filters.dateFrom);
+    add('date_to', filters.dateTo);
+    add('product_id', filters.productId);
+    add('brand_id', filters.brandId);
+    add('grammage_id', filters.grammageId);
+    add('status', filters.status);
+    add('lot', filters.lot);
+    add('sampled', filters.sampled);
+    return this.http.get<ComplianceVerificationPage>(`${this.apiUrl}/list-page`, { params });
   }
 
   getComplianceVerifications(

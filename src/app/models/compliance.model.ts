@@ -63,6 +63,26 @@ export interface ComplianceVerificationRow {
   status: number;
 }
 
+/** GET /compliance_verifications/list-page */
+export interface ComplianceVerificationPage {
+  items: ComplianceVerificationRow[];
+  total: number;
+  page: number;
+  page_size: number;
+  pages: number;
+}
+
+export interface ComplianceVerificationListFilters {
+  dateFrom?: string | null;
+  dateTo?: string | null;
+  productId?: number | null;
+  brandId?: number | null;
+  grammageId?: number | null;
+  status?: number | null;
+  lot?: string | null;
+  sampled?: string | null;
+}
+
 export interface ComplianceDetailProduct {
   name?: string;
 }

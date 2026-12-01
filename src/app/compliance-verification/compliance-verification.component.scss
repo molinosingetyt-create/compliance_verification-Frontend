@@ -898,3 +898,25 @@ $brand-beige: #fcefd9;
     margin: 8px;
   }
 }
+
+.compliance-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-top: 1rem;
+}
+
+.compliance-pager__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.compliance-pager__page {
+  padding: 0 0.5rem;
+  font-weight: 600;
+  color: #103847;
+}

@@ -67,6 +67,9 @@ const SAMPLE_ITEM_COUNT = 98;
 /** Campos de empaque del paso 2 (proveedor, diseño de bolsa y tipo de empaque). */
 const PACKAGING_FIELDS = ['packaging_supplier_id', 'bag_design_id', 'packaging_type_id'] as const;
 
+/** Verificaciones por página en el listado. */
+const LIST_PAGE_SIZE = 20;
+
 const EMPTY_LIST_FILTERS = {
   dateFrom: '',
   dateTo: '',
@@ -159,30 +162,25 @@ export class ComplianceVerificationComponent implements OnInit {
     return Object.values(f).filter((v) => v != null && v !== '').length;
   });
 
-  readonly filteredVerifications = computed(() => {
-    const f = this.appliedListFilters();
-    return this.verifications().filter((v) => {
-      if (f.productId != null && v.product_id !== f.productId) {
-        return false;
-      }
-      if (f.brandId != null && v.brand_id !== f.brandId) {
-        return false;
-      }
-      if (f.grammageId != null && v.grammage_id !== f.grammageId) {
-        return false;
-      }
-      if (f.status != null && v.status !== f.status) {
-        return false;
-      }
-      if (f.lot && !(v.lot_expires ?? '').toLowerCase().includes(f.lot.toLowerCase())) {
-        return false;
-      }
-      if (f.sampled && !(v.sampled ?? '').toLowerCase().includes(f.sampled.toLowerCase())) {
-        return false;
-      }
-      return true;
-    });
+  /** Los filtros se aplican en el API; la página actual ya viene filtrada. */
+  readonly filteredVerifications = computed(() => this.verifications());
+
+  /** Paginación del listado (servidor). */
+  readonly pageSize = LIST_PAGE_SIZE;
+  readonly page = signal(1);
+  readonly totalRows = signal(0);
+  readonly totalPages = signal(0);
+  readonly pageRangeLabel = computed(() => {
+    const total = this.totalRows();
+    if (total === 0) {
+      return '';
+    }
+    const from = (this.page() - 1) * this.pageSize + 1;
+    const to = Math.min(this.page() * this.pageSize, total);
+    return `${from}–${to} de ${total}`;
   });
+  /** Ignora respuestas viejas si el usuario cambia de página/filtros rápido. */
+  private listRequestSeq = 0;
 
   readonly selectedDetail = signal<ComplianceVerificationDetail | null>(null);
   readonly detailItems = computed(() => {
@@ -269,13 +267,22 @@ export class ComplianceVerificationComponent implements OnInit {
       status: v.status === 1 || v.status === 2 ? v.status : null,
       sampled: v.sampled?.trim() ?? '',
     });
-    this.loadVerifications();
+    this.loadVerifications(1);
   }
 
   clearListFilters(): void {
     this.listFilterForm.reset({ ...EMPTY_LIST_FILTERS });
     this.appliedListFilters.set({ ...EMPTY_LIST_FILTERS });
-    this.loadVerifications();
+    this.loadVerifications(1);
+  }
+
+  goToPage(page: number): void {
+    const target = Math.min(Math.max(1, page), Math.max(1, this.totalPages()));
+    if (target === this.page() || this.listLoading()) {
+      return;
+    }
+    this.loadVerifications(target);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   /** Edición de datos de la muestra (permiso sampling:edit-data). */
@@ -546,22 +553,40 @@ export class ComplianceVerificationComponent implements OnInit {
     this.catalogService.getPackagingTypes().subscribe((data) => this.packagingTypes.set(data));
   }
 
-  loadVerifications(): void {
+  /** Carga una página del listado (por defecto la actual) con los filtros aplicados. */
+  loadVerifications(page: number = this.page()): void {
+    const seq = ++this.listRequestSeq;
     this.listLoading.set(true);
     this.listError.set(null);
-    const { dateFrom, dateTo } = this.appliedListFilters();
-    this.complianceService.getComplianceVerifications(dateFrom, dateTo).subscribe({
-      next: (rows) => {
-        const list = Array.isArray(rows) ? rows : [];
-        this.verifications.set([...list].sort((a, b) => b.id - a.id));
-        this.listLoading.set(false);
-      },
-      error: () => {
-        this.verifications.set([]);
-        this.listError.set('No se pudo cargar el listado. Revise la conexión con el API.');
-        this.listLoading.set(false);
-      },
-    });
+    this.complianceService
+      .getComplianceVerificationsPage(page, this.pageSize, this.appliedListFilters())
+      .subscribe({
+        next: (res) => {
+          if (seq !== this.listRequestSeq) {
+            return;
+          }
+          // Si la página quedó vacía (p. ej. tras eliminar el último registro), retrocede.
+          if (res.items.length === 0 && res.total > 0 && page > 1) {
+            this.loadVerifications(Math.max(1, res.pages));
+            return;
+          }
+          this.verifications.set(res.items ?? []);
+          this.page.set(res.page);
+          this.totalRows.set(res.total);
+          this.totalPages.set(res.pages);
+          this.listLoading.set(false);
+        },
+        error: () => {
+          if (seq !== this.listRequestSeq) {
+            return;
+          }
+          this.verifications.set([]);
+          this.totalRows.set(0);
+          this.totalPages.set(0);
+          this.listError.set('No se pudo cargar el listado. Revise la conexión con el API.');
+          this.listLoading.set(false);
+        },
+      });
   }
 
   readonly exportingExcel = signal(false);
@@ -653,7 +678,8 @@ export class ComplianceVerificationComponent implements OnInit {
     this.showForm = false;
     this.step = 1;
     this.verificationForm.reset();
-    this.loadVerifications();
+    // Vuelve a la primera página: ahí aparece el muestreo recién creado.
+    this.loadVerifications(1);
   }
 
   addItem(): void {
