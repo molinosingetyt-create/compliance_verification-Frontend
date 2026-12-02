@@ -34,7 +34,7 @@ export class ConfigUsuariosComponent implements OnInit {
     username: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required, Validators.minLength(6)]],
     role_id: [null as number | null, Validators.required],
-    packaging_area_id: [null as number | null, Validators.required],
+    packaging_area_id: [null as number | null],
     is_active: [true],
   });
 
@@ -107,6 +107,11 @@ export class ConfigUsuariosComponent implements OnInit {
     this.setPasswordValidatorsForEdit();
   }
 
+  invalid(name: keyof typeof this.userForm.controls): boolean {
+    const c = this.userForm.controls[name];
+    return c.invalid && (c.touched || c.dirty);
+  }
+
   cancelForm(): void {
     this.showForm.set(false);
     this.editingId.set(null);
@@ -128,10 +133,12 @@ export class ConfigUsuariosComponent implements OnInit {
   submit(): void {
     if (this.userForm.invalid) {
       this.userForm.markAllAsTouched();
+      this.message.set(null);
+      this.error.set('Revise los campos marcados en rojo antes de guardar.');
       return;
     }
     const raw = this.userForm.getRawValue();
-    if (raw.role_id == null || raw.packaging_area_id == null) {
+    if (raw.role_id == null) {
       return;
     }
     this.saving.set(true);
@@ -157,7 +164,7 @@ export class ConfigUsuariosComponent implements OnInit {
         username: string;
         full_name: string;
         role_id: number;
-        packaging_area_id: number;
+        packaging_area_id: number | null;
         is_active: boolean;
         password?: string;
       } = {

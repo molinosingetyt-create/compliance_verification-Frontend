@@ -57,11 +57,21 @@
           <form [formGroup]="userForm" (ngSubmit)="submit()" class="row g-3">
             <div class="col-md-6">
               <label class="form-label small">Nombre completo</label>
-              <input class="form-control form-control-sm" type="text" formControlName="full_name" autocomplete="name" />
+              <input class="form-control form-control-sm" type="text" formControlName="full_name" autocomplete="name"
+                [class.is-invalid]="invalid('full_name')" />
+              <div class="invalid-feedback">El nombre es obligatorio.</div>
             </div>
             <div class="col-md-6">
               <label class="form-label small">Correo (usuario)</label>
-              <input class="form-control form-control-sm" type="email" formControlName="username" autocomplete="off" />
+              <input class="form-control form-control-sm" type="email" formControlName="username" autocomplete="off"
+                [class.is-invalid]="invalid('username')" />
+              <div class="invalid-feedback">
+                @if (userForm.controls.username.hasError('required')) {
+                  El correo es obligatorio.
+                } @else {
+                  Ingrese un correo válido (ej. nombre&#64;dominio.com).
+                }
+              </div>
             </div>
             <div class="col-md-6">
               <label class="form-label small">
@@ -74,21 +84,30 @@
                 class="form-control form-control-sm"
                 type="password"
                 formControlName="password"
-                [attr.autocomplete]="editingId() == null ? 'new-password' : 'off'" />
+                [attr.autocomplete]="editingId() == null ? 'new-password' : 'off'"
+                [class.is-invalid]="invalid('password')" />
+              <div class="invalid-feedback">
+                @if (userForm.controls.password.hasError('required')) {
+                  La contraseña es obligatoria.
+                } @else {
+                  La contraseña debe tener al menos 6 caracteres.
+                }
+              </div>
             </div>
             <div class="col-md-6">
               <label class="form-label small">Perfil</label>
-              <select class="form-select form-select-sm" formControlName="role_id">
+              <select class="form-select form-select-sm" formControlName="role_id" [class.is-invalid]="invalid('role_id')">
                 <option [ngValue]="null">Seleccione…</option>
                 @for (r of roles(); track r.id) {
                   <option [ngValue]="r.id">{{ r.name }}</option>
                 }
               </select>
+              <div class="invalid-feedback">Seleccione un perfil.</div>
             </div>
             <div class="col-md-6">
-              <label class="form-label small">Área de empaque</label>
+              <label class="form-label small">Área de empaque <span class="text-muted fw-normal">(opcional)</span></label>
               <select class="form-select form-select-sm" formControlName="packaging_area_id">
-                <option [ngValue]="null">Seleccione…</option>
+                <option [ngValue]="null">Sin área</option>
                 @for (a of packagingAreas(); track a.id) {
                   <option [ngValue]="a.id">{{ a.name }}</option>
                 }
@@ -101,7 +120,9 @@
               </div>
             </div>
             <div class="col-12 d-flex gap-2">
-              <button type="submit" class="btn btn-primary btn-sm" [disabled]="saving()">Guardar</button>
+              <button type="submit" class="btn btn-primary btn-sm" [disabled]="saving()">
+                {{ saving() ? 'Guardando…' : 'Guardar' }}
+              </button>
               <button type="button" class="btn btn-outline-secondary btn-sm" (click)="cancelForm()">Cancelar</button>
             </div>
           </form>

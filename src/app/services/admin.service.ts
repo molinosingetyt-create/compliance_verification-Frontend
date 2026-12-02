@@ -101,7 +101,7 @@ export class AdminService {
     role_id: number;
     is_active?: boolean;
     full_name?: string | null;
-    packaging_area_id: number;
+    packaging_area_id?: number | null;
   }): Observable<AdminUser> {
     return this.http.post<AdminUser>(`${this.base}/users`, body);
   }
@@ -114,7 +114,7 @@ export class AdminService {
       role_id?: number;
       is_active?: boolean;
       full_name?: string | null;
-      packaging_area_id?: number;
+      packaging_area_id?: number | null;
     }
   ): Observable<AdminUser> {
     return this.http.put<AdminUser>(`${this.base}/users/${id}`, body);
