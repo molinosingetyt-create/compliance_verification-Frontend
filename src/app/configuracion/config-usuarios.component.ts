@@ -141,6 +141,11 @@ export class ConfigUsuariosComponent implements OnInit {
     if (raw.role_id == null) {
       return;
     }
+    // El área de empaque es opcional: cualquier valor vacío se envía como null ("Sin área")
+    const areaId =
+      raw.packaging_area_id != null && Number(raw.packaging_area_id) > 0
+        ? Number(raw.packaging_area_id)
+        : null;
     this.saving.set(true);
     this.message.set(null);
     this.error.set(null);
@@ -152,7 +157,7 @@ export class ConfigUsuariosComponent implements OnInit {
           full_name: raw.full_name.trim(),
           password: raw.password,
           role_id: raw.role_id,
-          packaging_area_id: raw.packaging_area_id,
+          packaging_area_id: areaId,
           is_active: raw.is_active,
         })
         .subscribe({
@@ -171,7 +176,7 @@ export class ConfigUsuariosComponent implements OnInit {
         username: raw.username.trim(),
         full_name: raw.full_name.trim(),
         role_id: raw.role_id,
-        packaging_area_id: raw.packaging_area_id,
+        packaging_area_id: areaId,
         is_active: raw.is_active,
       };
       if (raw.password.trim()) {
