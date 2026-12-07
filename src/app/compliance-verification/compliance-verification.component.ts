@@ -19,6 +19,7 @@ import { CatalogService } from '../services/catalog.service';
 import { AuthService } from '../core/auth.service';
 import { hideBootstrapModal, showBootstrapModal } from '../core/bootstrap-modal';
 import { DecimalMaxPipe } from '../core/decimal-max.pipe';
+import { scrollAppToTop } from '../core/scroll-to-top';
 import type { CatalogEntity, Grammage, PackagingMachine } from '../models/catalog.model';
 import type {
   ComplianceVerificationRow,
@@ -282,7 +283,7 @@ export class ComplianceVerificationComponent implements OnInit {
       return;
     }
     this.loadVerifications(target);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollAppToTop('smooth');
   }
 
   /** Edición de datos de la muestra (permiso sampling:edit-data). */

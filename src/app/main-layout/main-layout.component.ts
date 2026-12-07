@@ -1,6 +1,9 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { filter } from 'rxjs';
+import { scrollAppToTop } from '../core/scroll-to-top';
 import { AuthService } from '../core/auth.service';
 
 @Component({
@@ -16,6 +19,16 @@ export class MainLayoutComponent {
 
   /** En vista móvil el menú lateral se abre/cierra con el botón hamburguesa */
   readonly mobileNavOpen = signal(false);
+
+  constructor() {
+    // Al cambiar de página (ruta) el contenido arranca desde arriba
+    this.router.events
+      .pipe(
+        filter((e) => e instanceof NavigationEnd),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => scrollAppToTop());
+  }
 
   readonly initials = computed(() => {
     const words = this.auth.displayName().trim().split(/\s+/).filter(Boolean);
