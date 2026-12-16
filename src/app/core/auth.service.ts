@@ -18,6 +18,16 @@ export interface LoginResponse {
   user: AuthUser;
 }
 
+/** Permisos que dan acceso a alguna pantalla de Configuración, con su ruta de entrada. */
+export const CONFIG_ROUTES: ReadonlyArray<readonly [string, string]> = [
+  ['catalog:manage', '/configuracion/productos'],
+  ['packaging:manage-suppliers', '/configuracion/proveedores-empaque'],
+  ['packaging:manage-bag-designs', '/configuracion/disenos-bolsa'],
+  ['packaging:manage-types', '/configuracion/tipos-empaque'],
+  ['users:manage', '/configuracion/usuarios'],
+];
+export const CONFIG_PERMISSIONS: readonly string[] = CONFIG_ROUTES.map(([code]) => code);
+
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
@@ -70,9 +80,24 @@ export class AuthService {
   readonly canReviewSampling = computed(() => this.hasPermission('sampling:review'));
   readonly canManageUsers = computed(() => this.hasPermission('users:manage'));
   readonly canManageCatalog = computed(() => this.hasPermission('catalog:manage'));
-  readonly canAccessConfiguration = computed(
-    () => this.hasPermission('users:manage') || this.hasPermission('catalog:manage')
+  readonly canManagePackagingSuppliers = computed(() =>
+    this.hasPermission('packaging:manage-suppliers')
   );
+  readonly canManageBagDesigns = computed(() => this.hasPermission('packaging:manage-bag-designs'));
+  readonly canManagePackagingTypes = computed(() => this.hasPermission('packaging:manage-types'));
+  readonly canAccessConfiguration = computed(() =>
+    CONFIG_PERMISSIONS.some((code) => this.hasPermission(code))
+  );
+
+  /** Primera pantalla de Configuración a la que el usuario tiene acceso (o null). */
+  firstConfigRoute(): string | null {
+    for (const [code, route] of CONFIG_ROUTES) {
+      if (this.hasPermission(code)) {
+        return route;
+      }
+    }
+    return null;
+  }
 
   /** El API usa `username`; en UI se ingresa correo corporativo. */
   login(email: string, password: string): Observable<LoginResponse> {

@@ -38,10 +38,10 @@ export function permissionGuard(required: string, redirectIfDenied?: string): Ca
     }
     if (
       redirectIfDenied === '/configuracion' &&
-      (auth.hasPermission('users:manage') || auth.hasPermission('catalog:manage'))
+      (auth.hasPermission('users:manage') || auth.firstConfigRoute())
     ) {
       return router.parseUrl(
-        auth.hasPermission('users:manage') ? '/configuracion/usuarios' : '/configuracion/productos'
+        auth.hasPermission('users:manage') ? '/configuracion/usuarios' : auth.firstConfigRoute()!
       );
     }
     if (redirectIfDenied === '/configuracion/productos' && auth.hasPermission('catalog:manage')) {
@@ -50,11 +50,9 @@ export function permissionGuard(required: string, redirectIfDenied?: string): Ca
     if (redirectIfDenied === '/compliance' && auth.hasPermission('sampling:view')) {
       return router.parseUrl('/compliance');
     }
-    if (auth.hasPermission('catalog:manage')) {
-      return router.parseUrl('/configuracion/productos');
-    }
-    if (auth.hasPermission('users:manage')) {
-      return router.parseUrl('/configuracion/usuarios');
+    const configRoute = auth.firstConfigRoute();
+    if (configRoute) {
+      return router.parseUrl(configRoute);
     }
     if (auth.hasPermission('sampling:view')) {
       return router.parseUrl('/compliance');
@@ -62,3 +60,14 @@ export function permissionGuard(required: string, redirectIfDenied?: string): Ca
     return router.parseUrl('/login?motivo=sin_permiso');
   };
 }
+
+/** `/configuracion` → primera pantalla de Configuración permitida para el usuario. */
+export const configHomeGuard: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  const route = auth.firstConfigRoute();
+  if (route) {
+    return router.parseUrl(route);
+  }
+  return router.parseUrl(auth.hasPermission('sampling:view') ? '/compliance' : '/login');
+};

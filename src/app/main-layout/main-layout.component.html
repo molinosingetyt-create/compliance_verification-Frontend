@@ -106,6 +106,39 @@
                 Tamaños de lote
               </a>
             }
+            @if (auth.canManagePackagingSuppliers()) {
+              <a
+                routerLink="/configuracion/proveedores-empaque"
+                routerLinkActive="main-layout__nav-link--active"
+                [routerLinkActiveOptions]="{ exact: true }"
+                class="main-layout__nav-link main-layout__nav-link--sub"
+                (click)="onSidebarLinkClick()">
+                <i class="bi bi-truck" aria-hidden="true"></i>
+                Proveedores de empaque
+              </a>
+            }
+            @if (auth.canManageBagDesigns()) {
+              <a
+                routerLink="/configuracion/disenos-bolsa"
+                routerLinkActive="main-layout__nav-link--active"
+                [routerLinkActiveOptions]="{ exact: true }"
+                class="main-layout__nav-link main-layout__nav-link--sub"
+                (click)="onSidebarLinkClick()">
+                <i class="bi bi-bag" aria-hidden="true"></i>
+                Diseños de bolsa
+              </a>
+            }
+            @if (auth.canManagePackagingTypes()) {
+              <a
+                routerLink="/configuracion/tipos-empaque"
+                routerLinkActive="main-layout__nav-link--active"
+                [routerLinkActiveOptions]="{ exact: true }"
+                class="main-layout__nav-link main-layout__nav-link--sub"
+                (click)="onSidebarLinkClick()">
+                <i class="bi bi-box2" aria-hidden="true"></i>
+                Tipos de empaque
+              </a>
+            }
             @if (auth.canManageUsers()) {
               <a
                 routerLink="/configuracion/usuarios"

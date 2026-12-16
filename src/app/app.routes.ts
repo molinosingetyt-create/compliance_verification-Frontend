@@ -13,8 +13,10 @@ import { ConfigGramajesComponent } from './configuracion/config-gramajes.compone
 import { ConfigAreasComponent } from './configuracion/config-areas.component';
 import { ConfigUnidadesHoraComponent } from './configuracion/config-unidades-hora.component';
 import { ConfigLotesComponent } from './configuracion/config-lotes.component';
+import { ConfigEmpaqueComponent } from './configuracion/config-empaque.component';
 import { authGuard } from './core/auth.guard';
-import { anyPermissionGuard, permissionGuard } from './core/permission.guard';
+import { anyPermissionGuard, configHomeGuard, permissionGuard } from './core/permission.guard';
+import { CONFIG_PERMISSIONS } from './core/auth.service';
 
 export const routes: Routes = [
   { path: 'login', component: LoginComponent, title: 'Ingreso' },
@@ -39,9 +41,9 @@ export const routes: Routes = [
       {
         path: 'configuracion',
         component: ConfiguracionShellComponent,
-        canActivate: [anyPermissionGuard('users:manage', 'catalog:manage')],
+        canActivate: [anyPermissionGuard(...CONFIG_PERMISSIONS)],
         children: [
-          { path: '', pathMatch: 'full', redirectTo: 'productos' },
+          { path: '', pathMatch: 'full', canActivate: [configHomeGuard], children: [] },
           {
             path: 'usuarios',
             component: ConfigUsuariosComponent,
@@ -95,6 +97,27 @@ export const routes: Routes = [
             component: ConfigLotesComponent,
             title: 'Tamaños de lote · Configuración',
             canActivate: [permissionGuard('catalog:manage', '/compliance')],
+          },
+          {
+            path: 'proveedores-empaque',
+            component: ConfigEmpaqueComponent,
+            title: 'Proveedores de empaque · Configuración',
+            data: { catalog: 'suppliers' },
+            canActivate: [permissionGuard('packaging:manage-suppliers', '/compliance')],
+          },
+          {
+            path: 'disenos-bolsa',
+            component: ConfigEmpaqueComponent,
+            title: 'Diseños de bolsa · Configuración',
+            data: { catalog: 'bag_designs' },
+            canActivate: [permissionGuard('packaging:manage-bag-designs', '/compliance')],
+          },
+          {
+            path: 'tipos-empaque',
+            component: ConfigEmpaqueComponent,
+            title: 'Tipos de empaque · Configuración',
+            data: { catalog: 'packaging_types' },
+            canActivate: [permissionGuard('packaging:manage-types', '/compliance')],
           },
         ],
       },

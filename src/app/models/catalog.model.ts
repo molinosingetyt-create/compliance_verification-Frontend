@@ -30,3 +30,6 @@ export interface LotSize {
   allowed_with_error: string;
   status?: number;
 }
+
+/** Catálogos de empaque administrables (segmento de URL en /v1/packaging_catalogs). */
+export type PackagingCatalogKey = 'suppliers' | 'bag_designs' | 'packaging_types';

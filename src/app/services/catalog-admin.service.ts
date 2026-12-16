@@ -7,6 +7,7 @@ import type {
   Grammage,
   LotSize,
   PackagingArea,
+  PackagingCatalogKey,
   UnitsPackedHour,
 } from '../models/catalog.model';
 
@@ -102,6 +103,41 @@ export class CatalogAdminService {
 
   deletePackagingArea(id: number): Observable<{ detail: string }> {
     return this.http.delete<{ detail: string }>(`${environment.apiUrl}/v1/packaging_areas/${id}`);
+  }
+
+  // Catálogos de empaque: proveedores, diseños de bolsa y tipos de empaque
+  private packagingCatalogUrl(catalog: PackagingCatalogKey): string {
+    return `${environment.apiUrl}/v1/packaging_catalogs/${catalog}`;
+  }
+
+  listPackagingCatalog(catalog: PackagingCatalogKey): Observable<CatalogEntity[]> {
+    return this.http.get<CatalogEntity[]>(`${this.packagingCatalogUrl(catalog)}/manage`);
+  }
+
+  getPackagingCatalogItem(catalog: PackagingCatalogKey, id: number): Observable<CatalogEntity> {
+    return this.http.get<CatalogEntity>(`${this.packagingCatalogUrl(catalog)}/${id}`);
+  }
+
+  createPackagingCatalogItem(
+    catalog: PackagingCatalogKey,
+    body: { name: string }
+  ): Observable<CatalogEntity> {
+    return this.http.post<CatalogEntity>(`${this.packagingCatalogUrl(catalog)}/create`, body);
+  }
+
+  updatePackagingCatalogItem(
+    catalog: PackagingCatalogKey,
+    id: number,
+    body: { name?: string }
+  ): Observable<CatalogEntity> {
+    return this.http.put<CatalogEntity>(`${this.packagingCatalogUrl(catalog)}/${id}`, body);
+  }
+
+  deletePackagingCatalogItem(
+    catalog: PackagingCatalogKey,
+    id: number
+  ): Observable<{ detail: string }> {
+    return this.http.delete<{ detail: string }>(`${this.packagingCatalogUrl(catalog)}/${id}`);
   }
 
   // Unidades empaquetadas por hora (solo alta; el API no expone editar/eliminar)
